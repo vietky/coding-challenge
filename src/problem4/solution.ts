@@ -1,5 +1,6 @@
 function sum_to_n_a(n: number): number {
 	// your code here
+	// O(N)
 	let result = 0;
 	for (let i = 0; i <= n; i++) {
 		result += i;
@@ -9,11 +10,13 @@ function sum_to_n_a(n: number): number {
 
 function sum_to_n_b(n: number): number {
 	// your code here
+	// O(1)
 	return n * (n + 1) / 2;
 }
 
 function sum_to_n_c(n: number): number {
 	// your code here
+	// O(N)
 	let i = 1;
 	let j = n;
 	let total = 0;
