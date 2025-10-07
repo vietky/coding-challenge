@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql-db:
+    image: mysql:8.0
+    container_name: product-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: product_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - product-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 5s
+      retries: 10
+      interval: 10s
+
+  # Application (Development)
+  app-dev:
+    build:
+      context: .
+      target: development
+    container_name: product-api-dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: mysql-db
+      DB_PORT: 3306
+      DB_NAME: product_db
+      DB_USER: root
+      DB_PASSWORD: password
+      DOCKER_ENV: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - product-network
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    command: ["sh", "-c", "npm run dev"]
+
+  # Application (Production)
+  app:
+    build:
+      context: .
+      target: production
+    container_name: product-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: mysql-db
+      DB_PORT: 3306
+      DB_NAME: product_db
+      DB_USER: root
+      DB_PASSWORD: password
+      DOCKER_ENV: "true"
+    ports:
+      - "3000:3000"
+    networks:
+      - product-network
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"]
+      timeout: 3s
+      retries: 3
+      interval: 30s
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  product-network:
+    driver: bridge
