@@ -17,15 +17,8 @@ function sum_to_n_b(n: number): number {
 function sum_to_n_c(n: number): number {
 	// your code here
 	// O(N)
-	let i = 1;
-	let j = n;
-	let total = 0;
-	while (i < j) {
-		total += i + j;
-		i++;
-		j--;
-	}
-	return total + (i === j ? i : 0);
+	if (n < 1) return 0;
+	return n + sum_to_n_a(n - 1);
 }
 
 console.log(sum_to_n_a(10));

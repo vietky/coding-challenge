@@ -1,0 +1,54 @@
+sequenceDiagram
+    autonumber
+    participant User
+    participant WebApp as Web App (Frontend)
+    participant AppServer as Application Server (API)
+    participant Kafka as Kafka Cluster
+    participant Streams as Kafka Streams (Aggregator Instances)
+    participant Redis as Redis (Leaderboard Cache)
+    participant WebSocket as WebSocket/Broadcast Server
+    participant Checkpoint as Checkpoint Storage (DB / Kafka internal topic)
+
+    %% --- USER ACTION FLOW ---
+    User ->> WebApp: Perform Action
+    WebApp ->> AppServer: POST /action { user_id, action_type, auth_token }
+
+    AppServer ->> AppServer: Validate auth_token (prevent spoofed requests)
+    AppServer ->> Kafka: Produce event to topic "action_events"
+
+    %% --- KAFKA STREAMS FLOW ---
+    Kafka -->> Streams: Partitioned stream of action_events
+    note over Kafka: action_events topic is partitioned<br>by user_id for scalability
+
+    par Kafka Streams Instance 1
+        Streams ->> Streams: Aggregate user counts<br>(partition 0, 1, ...)
+    and Kafka Streams Instance 2
+        Streams ->> Streams: Aggregate user counts<br>(partition 2, 3, ...)
+    end
+
+    Streams ->> Kafka: Write changelog to compacted topic "user_action_counts"
+    Streams ->> Checkpoint: Commit offsets & state checkpoints periodically
+    Streams ->> Redis: Update per-user count (SET user_id → total_count)
+    Streams ->> Redis: Update sorted leaderboard (ZADD leaderboard total_count user_id)
+    Redis ->> WebSocket: Notify leaderboard update
+    WebSocket ->> WebApp: Broadcast top 10 leaderboard
+
+    %% --- WEB CLIENT UI ---
+    WebApp ->> WebApp: Re-render leaderboard in real-time
+
+    %% --- API-BASED LEADERBOARD LOAD ---
+    User ->> WebApp: Open leaderboard page
+    WebApp ->> AppServer: GET /leaderboard
+    AppServer ->> Redis: ZREVRANGE leaderboard (top 10)
+    Redis -->> AppServer: Return top 10 users
+    AppServer -->> WebApp: Send leaderboard data
+    WebApp ->> WebApp: Display leaderboard
+
+    %% --- FAULT TOLERANCE & RECOVERY ---
+    note over Streams, Checkpoint: If instance crashes → Standby instance resumes<br>using committed offsets + changelog to restore state
+
+    Redis --x Streams: Redis crash detected
+    Streams ->> Kafka: Reconsume user_action_counts changelog
+    Streams ->> Redis: Rebuild per-user counts and leaderboard
+
+    note over Streams, Kafka: Kafka Streams ensures exactly-once<br>state updates via transactional writes
