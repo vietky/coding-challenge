@@ -7,13 +7,12 @@ sequenceDiagram
     participant Streams as Kafka Streams (Aggregator Instances)
     participant Redis as Redis (Leaderboard Cache)
     participant WebSocket as WebSocket/Broadcast Server
-    participant Checkpoint as Checkpoint Storage (DB / Kafka internal topic)
 
     %% --- USER ACTION FLOW ---
     User ->> WebApp: Perform Action
     WebApp ->> AppServer: POST /action { user_id, action_type, auth_token }
 
-    AppServer ->> AppServer: Validate auth_token (prevent spoofed requests)
+    AppServer ->> AppServer: Validate auth_token
     AppServer ->> Kafka: Produce event to topic "action_events"
 
     %% --- KAFKA STREAMS FLOW ---
@@ -27,7 +26,6 @@ sequenceDiagram
     end
 
     Streams ->> Kafka: Write changelog to compacted topic "user_action_counts"
-    Streams ->> Checkpoint: Commit offsets & state checkpoints periodically
     Streams ->> Redis: Update per-user count (SET user_id → total_count)
     Streams ->> Redis: Update sorted leaderboard (ZADD leaderboard total_count user_id)
     Redis ->> WebSocket: Notify leaderboard update
@@ -45,7 +43,7 @@ sequenceDiagram
     WebApp ->> WebApp: Display leaderboard
 
     %% --- FAULT TOLERANCE & RECOVERY ---
-    note over Streams, Checkpoint: If instance crashes → Standby instance resumes<br>using committed offsets + changelog to restore state
+    note over Streams: If instance crashes → Standby instance resumes<br>using committed offsets + changelog to restore state
 
     Redis --x Streams: Redis crash detected
     Streams ->> Kafka: Reconsume user_action_counts changelog
