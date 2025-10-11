@@ -9,7 +9,7 @@
 - for production environment:
   - `make setup
   - `curl http://localhost:3000/health` to test if server is running
-  - 
+  - open `http://localhost:3000/api-docs` for swagger api-docs
 - cleaning up :
   - `make stop`
 
