@@ -2,11 +2,13 @@ import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
+import swaggerUi from 'swagger-ui-express';
 import sequelize from './config/database';
 import { ProductRepository } from './repositories/ProductRepository';
 import { ProductController } from './controllers/ProductController';
 import { createProductRoutes } from './routes/productRoutes';
 import initializeDatabase from './utils/initializeDatabase';
+import swaggerSpec from './config/swagger';
 
 // Load environment variables
 dotenv.config();
@@ -17,15 +19,28 @@ class App {
 
   constructor() {
     this.app = express();
+    // Initialize dependencies
+    const productRepository = new ProductRepository();
+    this.productController = new ProductController(productRepository);
+    
     this.initializeMiddleware();
-    this.initializeDependencies();
+    
     this.initializeRoutes();
     this.initializeErrorHandling();
   }
 
   private initializeMiddleware(): void {
-    // Security middleware
-    this.app.use(helmet());
+    // Security middleware (configured to allow Swagger UI)
+    this.app.use(helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", "data:", "https:"],
+        },
+      },
+    }));
     
     // CORS middleware
     this.app.use(cors({
@@ -44,13 +59,19 @@ class App {
     });
   }
 
-  private initializeDependencies(): void {
-    // Initialize repository and controller with dependency injection
-    const productRepository = new ProductRepository();
-    this.productController = new ProductController(productRepository);
-  }
-
   private initializeRoutes(): void {
+    // Swagger Documentation
+    this.app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+      customCss: '.swagger-ui .topbar { display: none }',
+      customSiteTitle: 'Product CRUD API Documentation'
+    }));
+
+    // Swagger JSON endpoint
+    this.app.get('/api-docs.json', (req: Request, res: Response) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.send(swaggerSpec);
+    });
+
     // Health check endpoint
     this.app.get('/health', (req: Request, res: Response) => {
       res.status(200).json({
@@ -68,8 +89,11 @@ class App {
       res.status(200).json({
         message: 'Product CRUD API',
         version: '1.0.0',
+        documentation: 'http://localhost:3000/api-docs',
         endpoints: {
           health: 'GET /health',
+          swagger: 'GET /api-docs',
+          swaggerJson: 'GET /api-docs.json',
           products: {
             create: 'POST /api/products',
             list: 'GET /api/products',
@@ -118,7 +142,8 @@ class App {
       this.app.listen(port, () => {
         console.log(`Server is running on port ${port}`);
         console.log(`Health check: http://localhost:${port}/health`);
-        console.log(`API Documentation: http://localhost:${port}/`);
+        console.log(`Swagger UI: http://localhost:${port}/api-docs`);
+        console.log(`API Info: http://localhost:${port}/`);
       });
     } catch (error) {
       console.error('Failed to start the application:', error);

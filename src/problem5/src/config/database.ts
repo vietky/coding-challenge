@@ -4,8 +4,9 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const isDocker = process.env.NODE_ENV === 'production' || process.env.DOCKER_ENV === 'true';
+// console.log('isDocker', isDocker);
 
-const sequelize = new Sequelize({
+const cfg = {
   dialect: 'mysql',
   host: isDocker ? process.env.DB_HOST_DOCKER : process.env.DB_HOST,
   port: parseInt(process.env.DB_PORT || '3306'),
@@ -24,6 +25,8 @@ const sequelize = new Sequelize({
     underscored: false,
     freezeTableName: true
   }
-});
+}
+console.log('cfg', cfg);
+const sequelize = new Sequelize(cfg as any);
 
 export default sequelize;

@@ -25,12 +25,9 @@ build: ## Build Docker images
 # Run the application in development mode with code mounting
 .PHONY: start-dev
 start-dev: ## Run on local machine and mount current code to container
-	@echo "Starting development environment..."
-	$(DOCKER_COMPOSE) up -d mysql-db
-	@echo "Waiting for MySQL to be ready..."
-	@sleep 10
-	$(DOCKER_COMPOSE) up app-dev
+	$(DOCKER_COMPOSE) up app-dev -d
 	@echo "Development environment started!"
+	docker exec -it product-api-dev sh
 
 # Stop all containers
 .PHONY: stop
@@ -45,7 +42,7 @@ run: ## Run the application on production
 	@echo "Starting production environment..."
 	$(DOCKER_COMPOSE) up -d mysql-db
 	@echo "Waiting for MySQL to be ready..."
-	@sleep 10
+	@sleep 3
 	$(DOCKER_COMPOSE) up -d app
 	@echo "Production environment started!"
 	@echo "Application is running at http://localhost:3000"
