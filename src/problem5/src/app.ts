@@ -72,7 +72,32 @@ class App {
       res.send(swaggerSpec);
     });
 
-    // Health check endpoint
+    /**
+     * @swagger
+     * /health:
+     *   get:
+     *     tags: [Health]
+     *     summary: Health check
+     *     description: Check if the API server is running and healthy
+     *     responses:
+     *       200:
+     *         description: Server is healthy
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 status:
+     *                   type: string
+     *                   example: OK
+     *                 timestamp:
+     *                   type: string
+     *                   format: date-time
+     *                   example: 2025-10-11T10:30:00.000Z
+     *                 uptime:
+     *                   type: number
+     *                   example: 12345.67
+     */
     this.app.get('/health', (req: Request, res: Response) => {
       res.status(200).json({
         status: 'OK',
