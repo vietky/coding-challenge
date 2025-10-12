@@ -13,3 +13,7 @@
 - cleaning up :
   - `make stop`
 
+- test:
+  - `make test` or `npm run test` while you're in you're in sh shell inside product-api-dev container
+  - test result:
+  ![image](./crud_api_tests.png)

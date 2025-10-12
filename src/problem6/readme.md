@@ -8,10 +8,6 @@
 4. Upon completion the action will dispatch an API call to the application server to update the score.
 5. We want to prevent malicious users from increasing scores without authorisation.
 
-### Overview Architecture
-
-
-
 ### Deployment & API Specification
 - WebApp (Frontend)
 - Application Server (API Server)
