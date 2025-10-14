@@ -18,7 +18,7 @@ function sum_to_n_c(n: number): number {
 	// your code here
 	// O(N)
 	if (n < 1) return 0;
-	return n + sum_to_n_a(n - 1);
+	return n + sum_to_n_c(n - 1);
 }
 
 console.log(sum_to_n_a(10));
