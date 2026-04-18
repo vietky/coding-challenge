@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: xskt_user
+      POSTGRES_PASSWORD: xskt_password
+      POSTGRES_DB: xskt_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://xskt_user:xskt_password@db:5432/xskt_db
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+    # keep container running
+    command: tail -f /dev/null
+
+volumes:
+  pgdata:
